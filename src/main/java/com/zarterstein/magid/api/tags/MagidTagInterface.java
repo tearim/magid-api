@@ -154,7 +154,9 @@ public interface MagidTagInterface {
     // ─── the tag's declaration (@MagidXmlTag) ───────────────────────────────────────────────────────────────────
 
     /**
-     * @return the names the tag's class is registered under, comma-separated ({@link MagidXmlTag#target()})
+     * @return the names the tag is registered under, comma-separated, as the engine registered them
+     *         ({@link TagContext#targetsOf(String)}); the engine registers a class's {@link MagidXmlTag#target()}, or
+     *         names it registers otherwise
      */
     String getTargets();
 

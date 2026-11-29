@@ -55,6 +55,8 @@ class MagidTagTest {
     private TagContext context;
     /** The fake context's registry: each tag name and its types, as the engine would have registered them. */
     private final Map<String, Set<SemanticType>> registered = new LinkedHashMap<>();
+    /** The fake context's registry: each tag name and the names its tag is registered under. */
+    private final Map<String, List<String>> targets = new LinkedHashMap<>();
 
     @BeforeEach
     void setUp() {
@@ -84,8 +86,12 @@ class MagidTagTest {
             public boolean hasProcessingType(String tagName, SemanticType type) {
                 return registered.getOrDefault(tagName, Set.of()).contains(type);
             }
+            public List<String> targetsOf(String tagName) {
+                return targets.getOrDefault(tagName, List.of());
+            }
         };
         registered.put("greet", Set.of(SemanticType.TEXT_GENERATOR));
+        targets.put("greet", List.of("greet", "hello"));
     }
 
     private GreetTag greet(Map<String, String> attributes, String text) {
@@ -195,8 +201,17 @@ class MagidTagTest {
     // ─── declaration ────────────────────────────────────────────────────────
 
     @Test
-    void targetsAreReadFromTheAnnotation() {
+    void targetsComeFromTheContext() {
         assertEquals("greet, hello", greet(Map.of(), "").getTargets());
+    }
+
+    @Test
+    void targetsAreAskedUnderTheNameTheTagIsWrittenWith() {
+        // the annotation says "greet, hello"; the registry, under the prefixed name, holds what the engine registered
+        targets.put("pack-hi", List.of("hi"));
+        GreetTag tag = new GreetTag();
+        tag.bind(new Element("pack-hi", Map.of(), ""), context);
+        assertEquals("hi", tag.getTargets(), "the annotation isn't read");
     }
 
     @Test
@@ -239,6 +254,11 @@ class MagidTagTest {
     }
 
     @Test
+    void unboundTagCannotTellItsTargets() {
+        assertThrows(IllegalStateException.class, () -> new GreetTag().getTargets());
+    }
+
+    @Test
     void contextWithoutAnEngineKnowsNoTag() {
         TagContext bare = new TagContext() {
             public StoryObjectModel som() { return null; }
@@ -250,7 +270,9 @@ class MagidTagTest {
             public TagProcessorResultInterface renderBlock(List<TagNode> nodes) { return TagProcessorResult.empty(); }
             public Logger logger() { return Logger.getLogger("test"); }
         };
-        assertFalse(bare.hasProcessingType("greet", SemanticType.TEXT_GENERATOR));
+        assertAll(
+                () -> assertFalse(bare.hasProcessingType("greet", SemanticType.TEXT_GENERATOR)),
+                () -> assertEquals(List.of(), bare.targetsOf("greet")));
     }
 
     // ─── run ────────────────────────────────────────────────────────────────

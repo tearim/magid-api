@@ -152,4 +152,21 @@ public interface TagContext {
     default boolean hasProcessingType(String tagName, SemanticType type) {
         return false;
     }
+
+    /**
+     * The names a tag is registered under, as the engine registered them: the one source of a tag's names, for the
+     * tag itself ({@link MagidTag#getTargets()} asks here with its own name) and for any other tag. Found as
+     * {@link #hasProcessingType(String, SemanticType)} finds a tag. The names may come from the class's
+     * {@link MagidXmlTag#target()} or be registered by the engine some other way (its HTML tags are a setting), so
+     * the annotation alone can't tell them. This default, for contexts without an engine (a test's fake), knows no
+     * tag.
+     *
+     * @param tagName the tag's name as written in the story, e.g. {@code descr}, {@code olla-select}; {@code null}
+     *                gives none
+     * @return the tag's names in registration order: an engine tag's names, or a pack tag's local names (without
+     *         the story's prefix: {@code select}); empty for a name no tag has
+     */
+    default List<String> targetsOf(String tagName) {
+        return List.of();
+    }
 }

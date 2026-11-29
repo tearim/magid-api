@@ -156,11 +156,17 @@ public abstract class MagidTag implements MagidTagInterface {
 
     // ─── the tag's declaration ──────────────────────────────────────────────────────────────────────────────────
 
-    /** {@inheritDoc} {@code ""} if the class has no {@link MagidXmlTag}. */
+    /**
+     * {@inheritDoc} Asked of the context only ({@link TagContext#targetsOf(String)}), under the name the tag is
+     * written with: the class's {@link MagidXmlTag} is read by the engine when it registers the tag, never here, so
+     * the registry stays the one source of a tag's names.
+     *
+     * @return the names joined with {@code ", "}; {@code ""} if the context knows none
+     * @throws IllegalStateException if the tag isn't bound yet ({@link #bind}): without a context, no one can say
+     */
     @Override
     public String getTargets() {
-        MagidXmlTag declaration = getClass().getAnnotation(MagidXmlTag.class);
-        return declaration == null ? "" : declaration.target();
+        return String.join(", ", boundContext().targetsOf(getName()));
     }
 
     /**
@@ -172,10 +178,15 @@ public abstract class MagidTag implements MagidTagInterface {
      */
     @Override
     public boolean hasProcessingType(SemanticType type) {
+        return boundContext().hasProcessingType(getName(), type);
+    }
+
+    /** The context, for what only the engine's registry can answer; {@link IllegalStateException} before bind. */
+    private TagContext boundContext() {
         if (tagContext == null) {
-            throw new IllegalStateException("A tag's types come from its context; bind the tag first");
+            throw new IllegalStateException("A tag's names and types come from its context; bind the tag first");
         }
-        return tagContext.hasProcessingType(getName(), type);
+        return tagContext;
     }
 
     // ─── the story ──────────────────────────────────────────────────────────────────────────────────────────────
