@@ -4,7 +4,6 @@ import com.zarterstein.magid.api.som.NarrationValue;
 import com.zarterstein.magid.api.som.StoryObjectModel;
 import com.zarterstein.magid.api.values.BasicTypedValue;
 
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -164,11 +163,19 @@ public abstract class MagidTag implements MagidTagInterface {
         return declaration == null ? "" : declaration.target();
     }
 
-    /** {@inheritDoc} {@code false} for every type if the class has no {@link MagidXmlTag}. */
+    /**
+     * {@inheritDoc} Asked of the context only ({@link TagContext#hasProcessingType(String, SemanticType)}), under the
+     * name the tag is written with: the class's {@link MagidXmlTag} is read by the engine when it registers the tag,
+     * never here, so the registry stays the one source of a tag's types.
+     *
+     * @throws IllegalStateException if the tag isn't bound yet ({@link #bind}): without a context, no one can say
+     */
     @Override
     public boolean hasProcessingType(SemanticType type) {
-        MagidXmlTag declaration = getClass().getAnnotation(MagidXmlTag.class);
-        return declaration != null && Arrays.asList(declaration.types()).contains(type);
+        if (tagContext == null) {
+            throw new IllegalStateException("A tag's types come from its context; bind the tag first");
+        }
+        return tagContext.hasProcessingType(getName(), type);
     }
 
     // ─── the story ──────────────────────────────────────────────────────────────────────────────────────────────

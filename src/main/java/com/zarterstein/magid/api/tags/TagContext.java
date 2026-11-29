@@ -135,4 +135,21 @@ public interface TagContext {
     default boolean isEnabled(String value) {
         return false;
     }
+
+    /**
+     * Whether a tag has a type, as the engine registered it: the one source of a tag's types, for the tag itself
+     * ({@link MagidTag#hasProcessingType(SemanticType)} asks here with its own name) and for any other tag, e.g.
+     * whether the block a tag stands in ({@link #blockName()}) is a {@link SemanticType#NARRATION_BLOCK}. The
+     * engine answers from its registry, the engine's own tags first, then the story's tagpacks; so an alias
+     * ({@code descr}) and a pack's prefix ({@code olla-select}) count. This default, for contexts without an engine
+     * (a test's fake), knows no tag.
+     *
+     * @param tagName the tag's name as written in the story, e.g. {@code description}, {@code olla-select};
+     *                {@code null} gives {@code false}
+     * @param type    the type
+     * @return whether a tag of that name is registered with that type; {@code false} for a name no tag has
+     */
+    default boolean hasProcessingType(String tagName, SemanticType type) {
+        return false;
+    }
 }

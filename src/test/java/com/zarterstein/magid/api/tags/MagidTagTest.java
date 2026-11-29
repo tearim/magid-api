@@ -53,6 +53,8 @@ class MagidTagTest {
     private final List<Object> narrated = new ArrayList<>();
     private int evaluations = 0;
     private TagContext context;
+    /** The fake context's registry: each tag name and its types, as the engine would have registered them. */
+    private final Map<String, Set<SemanticType>> registered = new LinkedHashMap<>();
 
     @BeforeEach
     void setUp() {
@@ -79,7 +81,11 @@ class MagidTagTest {
             public Outcome executeBlock(List<TagNode> nodes) { return Outcome.proceed(); }
             public TagProcessorResultInterface renderBlock(List<TagNode> nodes) { return TagProcessorResult.empty(); }
             public Logger logger() { return Logger.getLogger("test"); }
+            public boolean hasProcessingType(String tagName, SemanticType type) {
+                return registered.getOrDefault(tagName, Set.of()).contains(type);
+            }
         };
+        registered.put("greet", Set.of(SemanticType.TEXT_GENERATOR));
     }
 
     private GreetTag greet(Map<String, String> attributes, String text) {
@@ -189,21 +195,62 @@ class MagidTagTest {
     // ─── declaration ────────────────────────────────────────────────────────
 
     @Test
-    void declarationIsReadFromTheAnnotation() {
+    void targetsAreReadFromTheAnnotation() {
+        assertEquals("greet, hello", greet(Map.of(), "").getTargets());
+    }
+
+    @Test
+    void typesComeFromTheContext() {
         GreetTag tag = greet(Map.of(), "");
         assertAll(
-                () -> assertEquals("greet, hello", tag.getTargets()),
                 () -> assertTrue(tag.hasProcessingType(SemanticType.TEXT_GENERATOR)),
                 () -> assertFalse(tag.hasProcessingType(SemanticType.WEB)));
     }
 
     @Test
-    void classWithoutAnnotationDeclaresNothing() {
+    void typesAreAskedUnderTheNameTheTagIsWrittenWith() {
+        // the annotation says TEXT_GENERATOR; the context's registry, under the prefixed name, says otherwise
+        registered.put("pack-greet", Set.of(SemanticType.DYNAMIC_GENERATOR));
+        GreetTag tag = new GreetTag();
+        tag.bind(new Element("pack-greet", Map.of(), ""), context);
+        assertAll(
+                () -> assertTrue(tag.hasProcessingType(SemanticType.DYNAMIC_GENERATOR)),
+                () -> assertFalse(tag.hasProcessingType(SemanticType.TEXT_GENERATOR), "the annotation isn't read"));
+    }
+
+    @Test
+    void dynamicityFollowsTheContextsTypes() {
+        registered.put("greet", Set.of(SemanticType.DYNAMIC_GENERATOR));
+        assertTrue(greet(Map.of("to", "Bob"), "Hi").isDynamic());
+    }
+
+    @Test
+    void nameTheContextDoesNotKnowHasNoType() {
         UndeclaredTag tag = new UndeclaredTag();
         tag.bind(new Element("x", Map.of(), ""), context);
         assertAll(
                 () -> assertEquals("", tag.getTargets()),
                 () -> assertFalse(tag.hasProcessingType(SemanticType.TEXT_GENERATOR)));
+    }
+
+    @Test
+    void unboundTagCannotTellItsTypes() {
+        assertThrows(IllegalStateException.class, () -> new GreetTag().hasProcessingType(SemanticType.TEXT_GENERATOR));
+    }
+
+    @Test
+    void contextWithoutAnEngineKnowsNoTag() {
+        TagContext bare = new TagContext() {
+            public StoryObjectModel som() { return null; }
+            public SymbolPinax symbols() { return null; }
+            public StoryObjectStash stash() { return null; }
+            public EvaluatorInterface evaluator() { return null; }
+            public String blockName() { return ""; }
+            public Outcome executeBlock(List<TagNode> nodes) { return Outcome.proceed(); }
+            public TagProcessorResultInterface renderBlock(List<TagNode> nodes) { return TagProcessorResult.empty(); }
+            public Logger logger() { return Logger.getLogger("test"); }
+        };
+        assertFalse(bare.hasProcessingType("greet", SemanticType.TEXT_GENERATOR));
     }
 
     // ─── run ────────────────────────────────────────────────────────────────

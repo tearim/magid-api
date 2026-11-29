@@ -160,7 +160,9 @@ public interface MagidTagInterface {
 
     /**
      * @param type a type
-     * @return whether the tag's class declares the type ({@link MagidXmlTag#types()})
+     * @return whether the tag has the type, as the engine registered it under the name the tag is written with
+     *         ({@link TagContext#hasProcessingType(String, SemanticType)}); the engine registers the types of the
+     *         class's {@link MagidXmlTag#types()}
      */
     boolean hasProcessingType(SemanticType type);
 
