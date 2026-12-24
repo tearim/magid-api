@@ -23,7 +23,7 @@ without engine changes.
 
 | Package | What a pack gets |
 |---|---|
-| `…api.tags` | `@MagidXmlTag` (a tag's names and `SemanticType`s); `MagidTag`, the class a pack's tag extends; `TagElement` (the element it reads); `TagContext` (what it runs in: the story model, symbols, expressions, its pack's settings); `Outcome` (how it ends: proceed, break, jump, …); the exceptions a tag throws, with source positions |
+| `…api.tags` | `@MagidXmlTag` (a tag's names and `SemanticType`s); `@MagidAttribute` (one attribute of a tag, described for tools that read a story without running it: its type, what it names, whether it is needed; with `AttributeType`, `AttributeRequired`, `AttributeUse` and `StoryNames`); `MagidTag`, the class a pack's tag extends; `TagElement` (the element it reads); `TagContext` (what it runs in: the story model, symbols, expressions, its pack's settings); `Outcome` (how it ends: proceed, break, jump, …); the exceptions a tag throws, with source positions |
 | `…api.symbols` | `SymbolPinax`, the story's variables, constants and actors' memories as a pack reads and writes them; `SymbolRef` |
 | `…api.som` | the Story Object Model: scenes, choices, narration |
 | `…api.actors` | `ActorInterface` |
